@@ -1,0 +1,35 @@
+// President DAO — Treasury Multi-Sig Contract
+// SPDX-License-Identifier: MIT
+
+import "util.scrypt";
+
+contract Treasury {
+    PubKey[7] council;
+    int minApprovals;
+    int dailyLimit;  // in satoshis
+    
+    // Spend from treasury
+    // Requires minApprovals of 7 council signatures
+    public function spend(Sig[7] signatures, int amount, bytes recipient) {
+        int count = 0;
+        
+        loop (7) : i {
+            if (checkSig(signatures[i], council[i])) {
+                count++;
+            }
+        }
+        
+        require(count >= minApprovals);
+        require(amount <= dailyLimit);
+        
+        // Verify spend doesn't exceed treasury balance
+        bytes utxoValue = this.activeUTXO.value;
+        require(amount <= int(utxoValue));
+    }
+    
+    // Add funds to treasury
+    public function deposit() {
+        // Anyone can deposit. No signature required.
+        // Funds are locked until council approves spend.
+    }
+}
