@@ -1,0 +1,49 @@
+// President DAO — Quadratic Voting Contract
+// SPDX-License-Identifier: MIT
+
+import "util.scrypt";
+
+contract Voting {
+    PubKey[7] council;
+    int quorumThreshold;
+    int cycleDuration;  // in blocks
+    
+    // Vote on a proposal
+    // weights[i] = sqrt(voiceCredits[i]) per quadratic voting
+    public function vote(
+        Proposal proposal,
+        Sig[7] signatures,
+        int[7] weights
+    ) {
+        int totalWeight = 0;
+        int validVotes = 0;
+        
+        loop (7) : i {
+            // Verify each council signature
+            require(checkSig(signatures[i], council[i]));
+            
+            if (weights[i] > 0) {
+                validVotes++;
+                totalWeight += weights[i] * weights[i];
+            }
+        }
+        
+        // Verify quorum (5 of 7 minimum)
+        require(validVotes >= quorumThreshold);
+        
+        // Verify quadratic cost: weight^2 = voiceCredits
+        require(totalWeight <= 700);  // 7 members * 100 voice credits
+        
+        // Record vote on chain
+        bytes voteRecord = proposal.id + 
+                          int2Bytes(totalWeight) + 
+                          int2Bytes(block.height);
+        require(this.emitOP_RETURN(voteRecord));
+    }
+}
+
+struct Proposal {
+    bytes id;
+    bytes description;
+    int quorumType;  // 0=simple, 1=supermajority, 2=unanimous
+}
