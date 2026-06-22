@@ -1,0 +1,7 @@
+node_modules/
+dist/
+artifacts/
+.env
+scrypt.index.json
+*.log
+.DS_Store
